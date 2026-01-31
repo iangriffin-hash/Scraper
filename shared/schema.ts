@@ -13,6 +13,7 @@ export const markets = pgTable("markets", {
   source: text("source").notNull().default("kalshi"),
   sourceUrl: text("source_url").notNull(),
   alertThreshold: real("alert_threshold"),
+  showYesOnly: boolean("show_yes_only").default(false),
   lastPolledAt: timestamp("last_polled_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });

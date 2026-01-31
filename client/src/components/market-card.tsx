@@ -13,9 +13,11 @@ interface MarketCardProps {
   market: MarketWithContracts;
 }
 
-function ContractRow({ contract }: { contract: Contract }) {
+function ContractRow({ contract, showYesOnly }: { contract: Contract; showYesOnly: boolean }) {
   const yesPercent = (contract.yesPrice * 100).toFixed(1);
-  const decimalOdds = contract.yesPrice > 0 ? (1 / contract.yesPrice).toFixed(2) : "—";
+  const noPercent = (contract.noPrice * 100).toFixed(1);
+  const yesDecimalOdds = contract.yesPrice > 0 ? (1 / contract.yesPrice).toFixed(2) : "—";
+  const noDecimalOdds = contract.noPrice > 0 ? (1 / contract.noPrice).toFixed(2) : "—";
   const previousProbability = contract.previousYesPrice ? contract.previousYesPrice * 100 : null;
   const currentProbability = contract.yesPrice * 100;
   const change = previousProbability !== null ? currentProbability - previousProbability : null;
@@ -44,22 +46,46 @@ function ContractRow({ contract }: { contract: Contract }) {
         )}
       </div>
       
-      <div className="flex items-center gap-4">
-        <div className="text-center min-w-[60px]">
-          <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Market %</p>
-          <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400" data-testid={`badge-yes-${contract.ticker}`}>
+      <div className="flex items-center gap-3">
+        {/* Yes Price */}
+        <div className="text-center min-w-[55px]">
+          <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Yes</p>
+          <p className="text-base font-bold text-emerald-600 dark:text-emerald-400" data-testid={`badge-yes-${contract.ticker}`}>
             {yesPercent}%
           </p>
-        </div>
-        
-        <div className="text-center min-w-[60px]">
-          <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Decimal Odds</p>
-          <p className="text-lg font-bold text-sky-600 dark:text-sky-400">
-            {decimalOdds}
+          <p className="text-xs text-muted-foreground">
+            ${contract.yesPrice.toFixed(2)}
           </p>
         </div>
         
+        {/* No Price - only if not showYesOnly */}
+        {!showYesOnly && (
+          <div className="text-center min-w-[55px]">
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">No</p>
+            <p className="text-base font-bold text-rose-600 dark:text-rose-400" data-testid={`badge-no-${contract.ticker}`}>
+              {noPercent}%
+            </p>
+            <p className="text-xs text-muted-foreground">
+              ${contract.noPrice.toFixed(2)}
+            </p>
+          </div>
+        )}
+        
+        {/* Decimal Odds */}
         <div className="text-center min-w-[50px]">
+          <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Odds</p>
+          <p className="text-base font-bold text-sky-600 dark:text-sky-400">
+            {yesDecimalOdds}
+          </p>
+          {!showYesOnly && (
+            <p className="text-xs text-rose-500 dark:text-rose-400">
+              {noDecimalOdds}
+            </p>
+          )}
+        </div>
+        
+        {/* Change indicator */}
+        <div className="text-center min-w-[45px]">
           {change !== null && changeFromStart !== null ? (
             <>
               <p className={`text-sm font-semibold ${change >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`} data-testid={`text-change-${contract.ticker}`}>
@@ -194,7 +220,7 @@ export function MarketCard({ market }: MarketCardProps) {
         <div className="space-y-2">
           {market.contracts.length > 0 ? (
             market.contracts.map((contract) => (
-              <ContractRow key={contract.id} contract={contract} />
+              <ContractRow key={contract.id} contract={contract} showYesOnly={market.showYesOnly ?? false} />
             ))
           ) : (
             <p className="text-center py-4 text-sm text-muted-foreground">

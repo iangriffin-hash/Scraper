@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Link2, Loader2 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
@@ -23,6 +24,7 @@ export function AddMarketDialog({ testId = "button-add-market" }: AddMarketDialo
   const [url, setUrl] = useState("");
   const [customName, setCustomName] = useState("");
   const [alertThreshold, setAlertThreshold] = useState("");
+  const [showYesOnly, setShowYesOnly] = useState(false);
   const [detected, setDetected] = useState<DetectedSource>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -87,7 +89,7 @@ export function AddMarketDialog({ testId = "button-add-market" }: AddMarketDialo
 
   const addMarketMutation = useMutation({
     mutationFn: async () => {
-      const payload: { url: string; customName?: string; alertThreshold?: number } = { url };
+      const payload: { url: string; customName?: string; alertThreshold?: number; showYesOnly?: boolean } = { url };
       if (customName.trim()) {
         payload.customName = customName.trim();
       }
@@ -97,6 +99,7 @@ export function AddMarketDialog({ testId = "button-add-market" }: AddMarketDialo
           payload.alertThreshold = threshold;
         }
       }
+      payload.showYesOnly = showYesOnly;
       const response = await apiRequest("POST", "/api/markets", payload);
       return response;
     },
@@ -110,6 +113,7 @@ export function AddMarketDialog({ testId = "button-add-market" }: AddMarketDialo
       setUrl("");
       setCustomName("");
       setAlertThreshold("");
+      setShowYesOnly(false);
       setDetected(null);
     },
     onError: (error: Error) => {
@@ -206,6 +210,21 @@ export function AddMarketDialog({ testId = "button-add-market" }: AddMarketDialo
             <p className="text-xs text-muted-foreground">
               Get notified when probability changes by this percentage (1-50%). Leave empty for global default.
             </p>
+          </div>
+          
+          <div className="flex items-center justify-between space-x-2 py-2">
+            <div className="space-y-0.5">
+              <Label htmlFor="show-yes-only">Display Mode</Label>
+              <p className="text-xs text-muted-foreground">
+                {showYesOnly ? "Show Yes price only" : "Show both Yes and No prices"}
+              </p>
+            </div>
+            <Switch
+              id="show-yes-only"
+              checked={showYesOnly}
+              onCheckedChange={setShowYesOnly}
+              data-testid="switch-show-yes-only"
+            />
           </div>
           
           <div className="flex justify-end gap-2">
