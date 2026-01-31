@@ -50,10 +50,19 @@ export function AddMarketDialog({ testId = "button-add-market" }: AddMarketDialo
       }
     }
     
+    // For full Kalshi URLs like: kalshi.com/markets/kxgramsoty/grammy-for-song-of-the-year/kxgramsoty-68
+    // The event ticker is the last path segment
+    const fullKalshiPattern = /kalshi\.com\/markets\/[^/]+\/[^/]+\/([A-Za-z0-9_-]+)/i;
+    const fullKalshiMatch = input.match(fullKalshiPattern);
+    if (fullKalshiMatch) {
+      return { source: "kalshi", identifier: fullKalshiMatch[1].toUpperCase() };
+    }
+    
+    // For simpler Kalshi URLs
     const kalshiPatterns = [
-      /kalshi\.com\/markets\/([^/?#]+)/i,
-      /kalshi\.com\/events\/([^/?#]+)/i,
-      /kalshi\.com\/trade\/([^/?#]+)/i,
+      /kalshi\.com\/markets\/([^/?#]+)(?:\/|$)/i,
+      /kalshi\.com\/events\/([^/?#]+)(?:\/|$)/i,
+      /kalshi\.com\/trade\/([^/?#]+)(?:\/|$)/i,
     ];
     
     for (const pattern of kalshiPatterns) {

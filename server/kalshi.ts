@@ -150,10 +150,19 @@ export async function validateEventTicker(eventTicker: string): Promise<boolean>
 }
 
 export function extractKalshiTicker(url: string): string | null {
+  // For URLs like: kalshi.com/markets/kxgramsoty/grammy-for-song-of-the-year/kxgramsoty-68
+  // The event ticker is the last path segment (kxgramsoty-68)
+  const fullPathPattern = /kalshi\.com\/markets\/[^/]+\/[^/]+\/([A-Za-z0-9_-]+)/i;
+  const fullMatch = url.match(fullPathPattern);
+  if (fullMatch) {
+    return fullMatch[1];
+  }
+  
+  // For simpler URLs like: kalshi.com/markets/KXBTC or kalshi.com/events/KXBTC
   const patterns = [
-    /kalshi\.com\/markets\/([A-Za-z0-9_-]+)/i,
-    /kalshi\.com\/events\/([A-Za-z0-9_-]+)/i,
-    /kalshi\.com\/trade\/([A-Za-z0-9_-]+)/i,
+    /kalshi\.com\/markets\/([A-Za-z0-9_-]+)(?:\/|$)/i,
+    /kalshi\.com\/events\/([A-Za-z0-9_-]+)(?:\/|$)/i,
+    /kalshi\.com\/trade\/([A-Za-z0-9_-]+)(?:\/|$)/i,
   ];
   
   for (const pattern of patterns) {
@@ -163,6 +172,7 @@ export function extractKalshiTicker(url: string): string | null {
     }
   }
   
+  // Raw ticker input (no URL)
   if (!url.includes("/") && !url.includes(" ") && /^[A-Za-z0-9_-]+$/.test(url)) {
     return url;
   }
