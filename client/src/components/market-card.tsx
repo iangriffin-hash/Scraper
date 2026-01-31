@@ -22,10 +22,17 @@ function ContractRow({ contract }: { contract: Contract }) {
   const changeFromStart = previousProbability !== null && previousProbability > 0 
     ? ((currentProbability - previousProbability) / previousProbability * 100).toFixed(1)
     : null;
+  
+  const percentNum = parseFloat(yesPercent);
+  const rowBg = percentNum >= 80 
+    ? "bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-900/20 dark:to-teal-900/20 border-emerald-200 dark:border-emerald-800"
+    : percentNum >= 50 
+    ? "bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 border-amber-200 dark:border-amber-800"
+    : "bg-gradient-to-r from-slate-50 to-gray-50 dark:from-slate-800/50 dark:to-gray-800/50 border-slate-200 dark:border-slate-700";
 
   return (
     <div 
-      className="flex items-center justify-between py-2.5 px-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-700"
+      className={`flex items-center justify-between py-2.5 px-3 rounded-lg border ${rowBg}`}
       data-testid={`row-contract-${contract.ticker}`}
     >
       <div className="flex-1 min-w-0 mr-3">
@@ -111,13 +118,17 @@ export function MarketCard({ market }: MarketCardProps) {
   });
 
   const sourceColor = market.source === "polymarket" 
-    ? "bg-violet-500 hover:bg-violet-500 text-white" 
-    : "bg-emerald-500 hover:bg-emerald-500 text-white";
+    ? "bg-gradient-to-r from-violet-500 to-purple-600 hover:from-violet-600 hover:to-purple-700 text-white" 
+    : "bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white";
+  
+  const cardBorder = market.source === "polymarket"
+    ? "border-l-4 border-l-violet-500"
+    : "border-l-4 border-l-emerald-500";
 
   const sourceUrl = market.sourceUrl || (market as any).kalshiUrl;
 
   return (
-    <Card className="overflow-hidden" data-testid={`card-market-${market.eventTicker}`}>
+    <Card className={`overflow-hidden ${cardBorder}`} data-testid={`card-market-${market.eventTicker}`}>
       <CardHeader className="py-3 px-4 border-b border-border">
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1 min-w-0">
@@ -126,7 +137,7 @@ export function MarketCard({ market }: MarketCardProps) {
                 {market.source === "polymarket" ? "Polymarket" : "Kalshi"}
               </Badge>
               {market.category && (
-                <Badge variant="outline" className="text-xs border-violet-300 text-violet-600 dark:text-violet-400">
+                <Badge className="text-xs bg-gradient-to-r from-pink-500 to-rose-500 text-white border-0">
                   {market.category}
                 </Badge>
               )}
