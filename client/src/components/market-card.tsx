@@ -34,58 +34,47 @@ function ContractRow({ contract, showYesOnly }: { contract: Contract; showYesOnl
 
   return (
     <div 
-      className={`flex items-center justify-between py-2.5 px-3 rounded-lg border ${rowBg}`}
+      className={`py-3 px-4 rounded-lg border ${rowBg}`}
       data-testid={`row-contract-${contract.ticker}`}
     >
-      <div className="flex-1 min-w-0 mr-3">
-        <p className="text-sm font-medium truncate" data-testid={`text-contract-title-${contract.ticker}`}>
+      {/* Contract title on top */}
+      <div className="mb-2">
+        <p className="text-sm font-medium" data-testid={`text-contract-title-${contract.ticker}`}>
           {contract.title}
         </p>
         {contract.subtitle && (
-          <p className="text-xs text-muted-foreground truncate">{contract.subtitle}</p>
+          <p className="text-xs text-muted-foreground">{contract.subtitle}</p>
         )}
       </div>
       
-      <div className="flex items-center gap-3">
+      {/* Yes and No side by side */}
+      <div className="flex items-center gap-4">
         {/* Yes Price */}
-        <div className="text-center min-w-[55px]">
-          <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Yes</p>
-          <p className="text-base font-bold text-emerald-600 dark:text-emerald-400" data-testid={`badge-yes-${contract.ticker}`}>
+        <div className="flex-1 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg p-2 text-center">
+          <p className="text-[10px] text-emerald-700 dark:text-emerald-300 uppercase tracking-wide font-medium">Yes</p>
+          <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400" data-testid={`badge-yes-${contract.ticker}`}>
             {yesPercent}%
           </p>
-          <p className="text-xs text-muted-foreground">
-            ${contract.yesPrice.toFixed(2)}
+          <p className="text-sm text-emerald-600 dark:text-emerald-400">
+            ${contract.yesPrice.toFixed(2)} <span className="text-xs text-muted-foreground">({yesDecimalOdds})</span>
           </p>
         </div>
         
         {/* No Price - only if not showYesOnly */}
         {!showYesOnly && (
-          <div className="text-center min-w-[55px]">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">No</p>
-            <p className="text-base font-bold text-rose-600 dark:text-rose-400" data-testid={`badge-no-${contract.ticker}`}>
+          <div className="flex-1 bg-rose-100 dark:bg-rose-900/30 rounded-lg p-2 text-center">
+            <p className="text-[10px] text-rose-700 dark:text-rose-300 uppercase tracking-wide font-medium">No</p>
+            <p className="text-xl font-bold text-rose-600 dark:text-rose-400" data-testid={`badge-no-${contract.ticker}`}>
               {noPercent}%
             </p>
-            <p className="text-xs text-muted-foreground">
-              ${contract.noPrice.toFixed(2)}
+            <p className="text-sm text-rose-600 dark:text-rose-400">
+              ${contract.noPrice.toFixed(2)} <span className="text-xs text-muted-foreground">({noDecimalOdds})</span>
             </p>
           </div>
         )}
         
-        {/* Decimal Odds */}
-        <div className="text-center min-w-[50px]">
-          <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Odds</p>
-          <p className="text-base font-bold text-sky-600 dark:text-sky-400">
-            {yesDecimalOdds}
-          </p>
-          {!showYesOnly && (
-            <p className="text-xs text-rose-500 dark:text-rose-400">
-              {noDecimalOdds}
-            </p>
-          )}
-        </div>
-        
         {/* Change indicator */}
-        <div className="text-center min-w-[45px]">
+        <div className="text-center min-w-[50px]">
           {change !== null && changeFromStart !== null ? (
             <>
               <p className={`text-sm font-semibold ${change >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`} data-testid={`text-change-${contract.ticker}`}>
