@@ -19,46 +19,29 @@ interface MarketCardProps {
 function PriceDisplay({ contract, showYesOnly }: { contract: Contract; showYesOnly: boolean }) {
   const yesPercent = Math.round(contract.yesPrice * 100);
   const noPercent = Math.round(contract.noPrice * 100);
-  const yesDecimal = contract.yesPrice.toFixed(2);
-  const noDecimal = contract.noPrice.toFixed(2);
   const previousProbability = contract.previousYesPrice ? Math.round(contract.previousYesPrice * 100) : null;
   const change = previousProbability !== null ? yesPercent - previousProbability : 0;
-  
-  let changeIcon = <Minus className="h-3 w-3" />;
-  let changeColor = "text-muted-foreground";
-  
-  if (change > 0) {
-    changeIcon = <TrendingUp className="h-3 w-3" />;
-    changeColor = "text-chart-2";
-  } else if (change < 0) {
-    changeIcon = <TrendingDown className="h-3 w-3" />;
-    changeColor = "text-destructive";
-  }
 
   return (
-    <div className="flex flex-col items-end gap-1">
-      <div className="flex items-center gap-2">
-        <Badge 
-          variant="secondary" 
-          className="font-mono text-sm px-2 py-1 bg-chart-2/20 text-chart-2"
-          data-testid={`badge-yes-${contract.ticker}`}
+    <div className="flex items-center gap-1.5">
+      <span 
+        className="font-mono text-xs font-medium text-chart-2"
+        data-testid={`badge-yes-${contract.ticker}`}
+      >
+        {yesPercent}¢
+      </span>
+      {!showYesOnly && (
+        <span 
+          className="font-mono text-xs text-muted-foreground"
+          data-testid={`badge-no-${contract.ticker}`}
         >
-          Yes: {yesPercent}% (${yesDecimal})
-        </Badge>
-        {!showYesOnly && (
-          <Badge 
-            variant="secondary" 
-            className="font-mono text-sm px-2 py-1 bg-destructive/20 text-destructive"
-            data-testid={`badge-no-${contract.ticker}`}
-          >
-            No: {noPercent}% (${noDecimal})
-          </Badge>
-        )}
-      </div>
-      {previousProbability !== null && change !== 0 && (
-        <span className={`flex items-center gap-1 text-xs ${changeColor}`} data-testid={`text-change-${contract.ticker}`}>
-          {changeIcon}
-          {change > 0 ? "+" : ""}{change}%
+          / {noPercent}¢
+        </span>
+      )}
+      {change !== 0 && (
+        <span className={`flex items-center text-xs ${change > 0 ? "text-chart-2" : "text-destructive"}`} data-testid={`text-change-${contract.ticker}`}>
+          {change > 0 ? <TrendingUp className="h-2.5 w-2.5" /> : <TrendingDown className="h-2.5 w-2.5" />}
+          {change > 0 ? "+" : ""}{change}
         </span>
       )}
     </div>
@@ -68,39 +51,20 @@ function PriceDisplay({ contract, showYesOnly }: { contract: Contract; showYesOn
 function ContractRow({ contract, showYesOnly }: { contract: Contract; showYesOnly: boolean }) {
   return (
     <div 
-      className="flex items-center justify-between py-3 px-4 bg-background rounded-md border border-card-border"
+      className="flex items-center justify-between py-1.5 px-2 bg-background rounded border border-card-border"
       data-testid={`row-contract-${contract.ticker}`}
     >
-      <div className="flex-1 min-w-0 mr-4">
-        <p className="font-medium truncate" data-testid={`text-contract-title-${contract.ticker}`}>
-          {contract.title}
-        </p>
-        {contract.subtitle && (
-          <p className="text-sm text-muted-foreground truncate">
-            {contract.subtitle}
-          </p>
-        )}
-        <p className="text-xs font-mono text-muted-foreground mt-1">
-          {contract.ticker}
-        </p>
-      </div>
-      <div className="flex items-center gap-4">
-        <div className="text-right">
-          <PriceDisplay contract={contract} showYesOnly={showYesOnly} />
-          {contract.volume !== null && contract.volume > 0 && (
-            <p className="text-xs text-muted-foreground mt-1">
-              Vol: {contract.volume.toLocaleString()}
-            </p>
-          )}
-        </div>
-      </div>
+      <span className="text-sm truncate flex-1 mr-2" data-testid={`text-contract-title-${contract.ticker}`}>
+        {contract.title}
+      </span>
+      <PriceDisplay contract={contract} showYesOnly={showYesOnly} />
     </div>
   );
 }
 
 export function MarketCard({ market }: MarketCardProps) {
-  const [isOpen, setIsOpen] = useState(true);
-  const [showYesOnly, setShowYesOnly] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+  const [showYesOnly, setShowYesOnly] = useState(true);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -137,97 +101,75 @@ export function MarketCard({ market }: MarketCardProps) {
   return (
     <Card data-testid={`card-market-${market.eventTicker}`}>
       <Collapsible open={isOpen} onOpenChange={setIsOpen}>
-        <CardHeader className="pb-3">
-          <div className="flex items-start justify-between gap-4">
+        <CardHeader className="py-2 px-3">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 mb-1 flex-wrap">
-                <Badge className={`text-xs ${sourceColor}`} data-testid={`badge-source-${market.eventTicker}`}>
-                  {market.source === "polymarket" ? "Polymarket" : "Kalshi"}
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <Badge className={`text-xs py-0 ${sourceColor}`} data-testid={`badge-source-${market.eventTicker}`}>
+                  {market.source === "polymarket" ? "PM" : "K"}
                 </Badge>
-                <Badge variant="outline" className="font-mono text-xs">
-                  {market.eventTicker}
-                </Badge>
-                <Badge className={`text-xs ${statusColor}`}>
-                  {market.status}
-                </Badge>
-                {market.category && (
-                  <Badge variant="secondary" className="text-xs">
-                    {market.category}
-                  </Badge>
-                )}
+                <span className="font-medium text-sm truncate" data-testid={`text-market-title-${market.eventTicker}`}>
+                  {market.customName || market.title}
+                </span>
                 {market.alertThreshold && (
-                  <Badge variant="outline" className="text-xs">
-                    Alert: {market.alertThreshold}%
+                  <Badge variant="outline" className="text-xs py-0">
+                    {market.alertThreshold}%
                   </Badge>
                 )}
+                <span className="text-xs text-muted-foreground">
+                  ({market.contracts.length})
+                </span>
               </div>
-              <CardTitle className="text-lg leading-tight" data-testid={`text-market-title-${market.eventTicker}`}>
-                {market.customName || market.title}
-              </CardTitle>
-              {market.customName && (
-                <p className="text-sm text-muted-foreground">{market.title}</p>
-              )}
-              {market.lastPolledAt && (
-                <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-                  <Clock className="h-3 w-3" />
-                  Updated {formatDistanceToNow(new Date(market.lastPolledAt), { addSuffix: true })}
-                </p>
-              )}
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-0.5">
               <Button
                 size="icon"
                 variant="ghost"
+                className="h-7 w-7"
                 onClick={() => window.open(sourceUrl, "_blank")}
                 data-testid={`button-open-source-${market.eventTicker}`}
               >
-                <ExternalLink className="h-4 w-4" />
+                <ExternalLink className="h-3.5 w-3.5" />
               </Button>
               <Button
                 size="icon"
                 variant="ghost"
+                className="h-7 w-7"
                 onClick={() => deleteMarketMutation.mutate()}
                 disabled={deleteMarketMutation.isPending}
                 data-testid={`button-delete-market-${market.eventTicker}`}
               >
-                <Trash2 className="h-4 w-4 text-destructive" />
+                <Trash2 className="h-3.5 w-3.5 text-destructive" />
               </Button>
               <CollapsibleTrigger asChild>
-                <Button size="icon" variant="ghost" data-testid={`button-toggle-contracts-${market.eventTicker}`}>
-                  {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                <Button size="icon" variant="ghost" className="h-7 w-7" data-testid={`button-toggle-contracts-${market.eventTicker}`}>
+                  {isOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                 </Button>
               </CollapsibleTrigger>
             </div>
           </div>
         </CardHeader>
         <CollapsibleContent>
-          <CardContent className="pt-0">
-            <div className="flex items-center justify-between mb-3 gap-4">
-              <p className="text-sm text-muted-foreground">
-                {market.contracts.length} contract{market.contracts.length !== 1 ? "s" : ""}
-              </p>
-              <div className="flex items-center gap-2">
-                <Switch
-                  id={`yes-only-${market.id}`}
-                  checked={showYesOnly}
-                  onCheckedChange={setShowYesOnly}
-                  data-testid={`switch-yes-only-${market.eventTicker}`}
-                />
-                <Label htmlFor={`yes-only-${market.id}`} className="text-sm text-muted-foreground cursor-pointer">
-                  Yes only
-                </Label>
-              </div>
+          <CardContent className="pt-0 pb-2 px-3">
+            <div className="flex items-center justify-end mb-2 gap-2">
+              <Switch
+                id={`yes-only-${market.id}`}
+                checked={showYesOnly}
+                onCheckedChange={setShowYesOnly}
+                className="h-4 w-7"
+                data-testid={`switch-yes-only-${market.eventTicker}`}
+              />
+              <Label htmlFor={`yes-only-${market.id}`} className="text-xs text-muted-foreground cursor-pointer">
+                Yes only
+              </Label>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1">
               {market.contracts.length > 0 ? (
                 market.contracts.map((contract) => (
                   <ContractRow key={contract.id} contract={contract} showYesOnly={showYesOnly} />
                 ))
               ) : (
-                <div className="text-center py-6 text-muted-foreground">
-                  <p>No contracts found for this market.</p>
-                  <p className="text-sm">Contracts will appear after the next poll.</p>
-                </div>
+                <p className="text-center py-2 text-sm text-muted-foreground">No contracts yet</p>
               )}
             </div>
           </CardContent>
