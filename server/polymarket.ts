@@ -151,7 +151,9 @@ function transformEvent(event: PolymarketEvent): PolymarketEventData {
   const contracts: PolymarketContractData[] = [];
   
   if (event.markets) {
-    for (const market of event.markets) {
+    // Only include active markets that aren't closed
+    const activeMarkets = event.markets.filter(m => m.active && !m.closed);
+    for (const market of activeMarkets) {
       contracts.push(...parseMarketOutcomes(market));
     }
   }
