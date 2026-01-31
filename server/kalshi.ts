@@ -83,6 +83,16 @@ async function fetchWithRetry(url: string, retries = 3): Promise<Response> {
   throw new Error("Max retries exceeded");
 }
 
+function decodeHtmlEntities(text: string | undefined): string | undefined {
+  if (!text) return text;
+  return text
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+}
+
 export async function fetchEventData(eventTicker: string): Promise<EventData | null> {
   try {
     const response = await fetchWithRetry(`${KALSHI_API_BASE}/events/${eventTicker}`);
@@ -95,16 +105,19 @@ export async function fetchEventData(eventTicker: string): Promise<EventData | n
       eventTicker: event.event_ticker,
       title: event.title,
       category: event.category,
-      contracts: markets.map((market) => ({
-        ticker: market.ticker,
-        title: market.title,
-        subtitle: market.subtitle,
-        yesPrice: market.yes_bid > 0 ? market.yes_bid / 100 : market.last_price / 100,
-        noPrice: market.no_bid > 0 ? market.no_bid / 100 : (100 - market.last_price) / 100,
-        volume: market.volume || market.volume_24h || 0,
-        openInterest: market.open_interest || 0,
-        status: market.status || "active",
-      })),
+      contracts: markets.map((market) => {
+        const yesPrice = market.yes_bid > 0 ? market.yes_bid / 100 : market.last_price / 100;
+        return {
+          ticker: market.ticker,
+          title: decodeHtmlEntities(market.title) || market.title,
+          subtitle: decodeHtmlEntities(market.subtitle),
+          yesPrice: yesPrice,
+          noPrice: 1 - yesPrice,
+          volume: market.volume || market.volume_24h || 0,
+          openInterest: market.open_interest || 0,
+          status: market.status || "active",
+        };
+      }),
     };
   } catch (error) {
     console.error(`Failed to fetch event ${eventTicker}:`, error);
@@ -119,16 +132,19 @@ export async function fetchMarketsByEvent(eventTicker: string): Promise<Contract
     );
     const data: KalshiMarketsResponse = await response.json();
     
-    return (data.markets || []).map((market) => ({
-      ticker: market.ticker,
-      title: market.title,
-      subtitle: market.subtitle,
-      yesPrice: market.yes_bid > 0 ? market.yes_bid / 100 : market.last_price / 100,
-      noPrice: market.no_bid > 0 ? market.no_bid / 100 : (100 - market.last_price) / 100,
-      volume: market.volume || market.volume_24h || 0,
-      openInterest: market.open_interest || 0,
-      status: market.status || "active",
-    }));
+    return (data.markets || []).map((market) => {
+      const yesPrice = market.yes_bid > 0 ? market.yes_bid / 100 : market.last_price / 100;
+      return {
+        ticker: market.ticker,
+        title: decodeHtmlEntities(market.title) || market.title,
+        subtitle: decodeHtmlEntities(market.subtitle),
+        yesPrice: yesPrice,
+        noPrice: 1 - yesPrice,
+        volume: market.volume || market.volume_24h || 0,
+        openInterest: market.open_interest || 0,
+        status: market.status || "active",
+      };
+    });
   } catch (error) {
     console.error(`Failed to fetch markets for event ${eventTicker}:`, error);
     return [];
