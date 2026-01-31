@@ -7,10 +7,12 @@ export const markets = pgTable("markets", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   eventTicker: text("event_ticker").notNull().unique(),
   title: text("title").notNull(),
+  customName: text("custom_name"),
   category: text("category"),
   status: text("status").notNull().default("active"),
   source: text("source").notNull().default("kalshi"),
   sourceUrl: text("source_url").notNull(),
+  alertThreshold: real("alert_threshold"),
   lastPolledAt: timestamp("last_polled_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });

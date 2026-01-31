@@ -21,6 +21,8 @@ type DetectedSource = {
 export function AddMarketDialog({ testId = "button-add-market" }: AddMarketDialogProps) {
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState("");
+  const [customName, setCustomName] = useState("");
+  const [alertThreshold, setAlertThreshold] = useState("");
   const [detected, setDetected] = useState<DetectedSource>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -76,7 +78,17 @@ export function AddMarketDialog({ testId = "button-add-market" }: AddMarketDialo
 
   const addMarketMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest("POST", "/api/markets", { url });
+      const payload: { url: string; customName?: string; alertThreshold?: number } = { url };
+      if (customName.trim()) {
+        payload.customName = customName.trim();
+      }
+      if (alertThreshold.trim()) {
+        const threshold = parseFloat(alertThreshold);
+        if (!isNaN(threshold) && threshold >= 1 && threshold <= 50) {
+          payload.alertThreshold = threshold;
+        }
+      }
+      const response = await apiRequest("POST", "/api/markets", payload);
       return response;
     },
     onSuccess: () => {
@@ -87,6 +99,8 @@ export function AddMarketDialog({ testId = "button-add-market" }: AddMarketDialo
       });
       setOpen(false);
       setUrl("");
+      setCustomName("");
+      setAlertThreshold("");
       setDetected(null);
     },
     onError: (error: Error) => {
@@ -153,6 +167,37 @@ export function AddMarketDialog({ testId = "button-add-market" }: AddMarketDialo
               </p>
             </div>
           )}
+          
+          <div className="space-y-2">
+            <Label htmlFor="custom-name">Market Name (optional)</Label>
+            <Input
+              id="custom-name"
+              placeholder="e.g., Bitcoin Price Watch"
+              value={customName}
+              onChange={(e) => setCustomName(e.target.value)}
+              data-testid="input-custom-name"
+            />
+            <p className="text-xs text-muted-foreground">
+              Give this market a custom name for easy identification
+            </p>
+          </div>
+          
+          <div className="space-y-2">
+            <Label htmlFor="alert-threshold">Alert Threshold (%)</Label>
+            <Input
+              id="alert-threshold"
+              type="number"
+              min="1"
+              max="50"
+              placeholder="10"
+              value={alertThreshold}
+              onChange={(e) => setAlertThreshold(e.target.value)}
+              data-testid="input-alert-threshold"
+            />
+            <p className="text-xs text-muted-foreground">
+              Get notified when probability changes by this percentage (1-50%). Leave empty for global default.
+            </p>
+          </div>
           
           <div className="flex justify-end gap-2">
             <Button

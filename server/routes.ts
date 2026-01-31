@@ -11,6 +11,8 @@ import type { MarketSource } from "@shared/schema";
 
 const addMarketSchema = z.object({
   url: z.string().min(1, "URL or ticker is required"),
+  customName: z.string().optional(),
+  alertThreshold: z.number().min(1).max(50).optional(),
 });
 
 function detectSource(input: string): { source: MarketSource; identifier: string; url: string } | null {
@@ -100,7 +102,7 @@ export async function registerRoutes(
         return res.status(400).json({ message: fromError(parseResult.error).toString() });
       }
       
-      const { url } = parseResult.data;
+      const { url, customName, alertThreshold } = parseResult.data;
       const detected = detectSource(url);
       
       if (!detected) {
@@ -127,10 +129,12 @@ export async function registerRoutes(
         const market = await storage.createMarket({
           eventTicker: `PM-${eventData.slug}`,
           title: eventData.title,
+          customName: customName || null,
           category: eventData.category,
           status: "active",
           source: "polymarket",
           sourceUrl,
+          alertThreshold: alertThreshold || null,
         });
 
         for (const contractData of eventData.contracts) {
@@ -169,10 +173,12 @@ export async function registerRoutes(
         const market = await storage.createMarket({
           eventTicker: eventData.eventTicker,
           title: eventData.title,
+          customName: customName || null,
           category: eventData.category,
           status: "active",
           source: "kalshi",
           sourceUrl,
+          alertThreshold: alertThreshold || null,
         });
 
         for (const contractData of eventData.contracts) {

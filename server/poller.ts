@@ -58,6 +58,8 @@ async function pollAllMarkets(): Promise<void> {
 
     for (const market of markets) {
       try {
+        const marketThreshold = market.alertThreshold ?? threshold;
+        
         if (market.source === "polymarket") {
           const slug = market.eventTicker.replace(/^PM-/, "");
           let eventData = await fetchPolymarketMarket(slug);
@@ -87,7 +89,7 @@ async function pollAllMarkets(): Promise<void> {
           }
 
           for (const contractData of eventData.contracts) {
-            await processPolymarketContract(market.id, contractData, threshold, webhookUrl);
+            await processPolymarketContract(market.id, contractData, marketThreshold, webhookUrl);
           }
         } else {
           const eventData = await fetchEventData(market.eventTicker);
@@ -114,7 +116,7 @@ async function pollAllMarkets(): Promise<void> {
           }
 
           for (const contractData of eventData.contracts) {
-            await processContract(market.id, contractData, threshold, webhookUrl);
+            await processContract(market.id, contractData, marketThreshold, webhookUrl);
           }
         }
       } catch (error) {
@@ -287,7 +289,8 @@ export async function pollSingleMarket(marketId: string): Promise<void> {
   if (!market) return;
 
   const settings = await storage.getSettings();
-  const threshold = settings?.alertThreshold || 10;
+  const globalThreshold = settings?.alertThreshold || 10;
+  const marketThreshold = market.alertThreshold ?? globalThreshold;
   const webhookUrl = settings?.slackWebhookUrl;
 
   if (market.source === "polymarket") {
@@ -315,7 +318,7 @@ export async function pollSingleMarket(marketId: string): Promise<void> {
     }
 
     for (const contractData of eventData.contracts) {
-      await processPolymarketContract(market.id, contractData, threshold, webhookUrl);
+      await processPolymarketContract(market.id, contractData, marketThreshold, webhookUrl);
     }
     return;
   }
@@ -340,6 +343,6 @@ export async function pollSingleMarket(marketId: string): Promise<void> {
   }
 
   for (const contractData of eventData.contracts) {
-    await processContract(market.id, contractData, threshold, webhookUrl);
+    await processContract(market.id, contractData, marketThreshold, webhookUrl);
   }
 }

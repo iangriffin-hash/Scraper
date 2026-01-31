@@ -155,10 +155,18 @@ export function MarketCard({ market }: MarketCardProps) {
                     {market.category}
                   </Badge>
                 )}
+                {market.alertThreshold && (
+                  <Badge variant="outline" className="text-xs">
+                    Alert: {market.alertThreshold}%
+                  </Badge>
+                )}
               </div>
               <CardTitle className="text-lg leading-tight" data-testid={`text-market-title-${market.eventTicker}`}>
-                {market.title}
+                {market.customName || market.title}
               </CardTitle>
+              {market.customName && (
+                <p className="text-sm text-muted-foreground">{market.title}</p>
+              )}
               {market.lastPolledAt && (
                 <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
                   <Clock className="h-3 w-3" />
