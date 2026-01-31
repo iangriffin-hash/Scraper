@@ -60,7 +60,7 @@ export default function Dashboard() {
                 <Activity className="h-5 w-5" />
               </div>
               <div>
-                <h1 className="text-xl font-bold tracking-tight">Market Monitor</h1>
+                <h1 className="text-xl font-bold tracking-tight">Kalshi & Polymarket Scraper</h1>
                 <p className="text-sm text-muted-foreground hidden sm:block">
                   Track Kalshi and Polymarket odds in real-time
                 </p>
