@@ -106,6 +106,9 @@ export async function fetchEventData(eventTicker: string): Promise<EventData | n
       return market.yes_bid > 0 || (market.last_price > 0 && market.volume > 0);
     });
     
+    // Sort by ticker to maintain Kalshi's ordering (ascending by price threshold)
+    validMarkets.sort((a, b) => a.ticker.localeCompare(b.ticker));
+    
     return {
       eventTicker: event.event_ticker,
       title: event.title,
@@ -141,6 +144,9 @@ export async function fetchMarketsByEvent(eventTicker: string): Promise<Contract
     const validMarkets = (data.markets || []).filter((market) => {
       return market.yes_bid > 0 || (market.last_price > 0 && market.volume > 0);
     });
+    
+    // Sort by ticker to maintain Kalshi's ordering (ascending by price threshold)
+    validMarkets.sort((a, b) => a.ticker.localeCompare(b.ticker));
     
     return validMarkets.map((market) => {
       const yesPrice = market.yes_bid > 0 ? market.yes_bid / 100 : market.last_price / 100;
