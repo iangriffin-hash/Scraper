@@ -55,9 +55,10 @@ function ContractRow({ contract, showYesOnly }: { contract: Contract; showYesOnl
           <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400" data-testid={`badge-yes-${contract.ticker}`}>
             {yesPercent}%
           </p>
-          <p className="text-sm text-emerald-600 dark:text-emerald-400">
-            ${contract.yesPrice.toFixed(2)} <span className="text-xs text-muted-foreground">({yesDecimalOdds})</span>
-          </p>
+          <div className="flex justify-center gap-2 text-sm">
+            <span className="text-emerald-600 dark:text-emerald-400">${contract.yesPrice.toFixed(2)}</span>
+            <span className="text-emerald-700 dark:text-emerald-300 font-medium">({yesDecimalOdds})</span>
+          </div>
         </div>
         
         {/* No Price - only if not showYesOnly */}
@@ -67,9 +68,10 @@ function ContractRow({ contract, showYesOnly }: { contract: Contract; showYesOnl
             <p className="text-xl font-bold text-rose-600 dark:text-rose-400" data-testid={`badge-no-${contract.ticker}`}>
               {noPercent}%
             </p>
-            <p className="text-sm text-rose-600 dark:text-rose-400">
-              ${contract.noPrice.toFixed(2)} <span className="text-xs text-muted-foreground">({noDecimalOdds})</span>
-            </p>
+            <div className="flex justify-center gap-2 text-sm">
+              <span className="text-rose-600 dark:text-rose-400">${contract.noPrice.toFixed(2)}</span>
+              <span className="text-rose-700 dark:text-rose-300 font-medium">({noDecimalOdds})</span>
+            </div>
           </div>
         )}
         
