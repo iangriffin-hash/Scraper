@@ -14,6 +14,8 @@ interface KalshiMarket {
   market_type: string;
   title: string;
   subtitle?: string;
+  yes_sub_title?: string;
+  no_sub_title?: string;
   yes_bid: number;
   yes_ask: number;
   no_bid: number;
@@ -117,9 +119,11 @@ export async function fetchEventData(eventTicker: string): Promise<EventData | n
         // Use actual bid prices from the API - these are independent and don't add to 100%
         const yesPrice = market.yes_bid > 0 ? market.yes_bid / 100 : market.last_price / 100;
         const noPrice = market.no_bid > 0 ? market.no_bid / 100 : (100 - market.last_price) / 100;
+        // Use yes_sub_title for selection name (e.g., "JD Vance"), fallback to subtitle or title
+        const selectionName = market.yes_sub_title || decodeHtmlEntities(market.subtitle) || decodeHtmlEntities(market.title) || market.title;
         return {
           ticker: market.ticker,
-          title: decodeHtmlEntities(market.title) || market.title,
+          title: selectionName,
           subtitle: decodeHtmlEntities(market.subtitle),
           yesPrice: yesPrice,
           noPrice: noPrice,
@@ -154,9 +158,11 @@ export async function fetchMarketsByEvent(eventTicker: string): Promise<Contract
       // Use actual bid prices from the API - these are independent and don't add to 100%
       const yesPrice = market.yes_bid > 0 ? market.yes_bid / 100 : market.last_price / 100;
       const noPrice = market.no_bid > 0 ? market.no_bid / 100 : (100 - market.last_price) / 100;
+      // Use yes_sub_title for selection name (e.g., "JD Vance"), fallback to subtitle or title
+      const selectionName = market.yes_sub_title || decodeHtmlEntities(market.subtitle) || decodeHtmlEntities(market.title) || market.title;
       return {
         ticker: market.ticker,
-        title: decodeHtmlEntities(market.title) || market.title,
+        title: selectionName,
         subtitle: decodeHtmlEntities(market.subtitle),
         yesPrice: yesPrice,
         noPrice: noPrice,
