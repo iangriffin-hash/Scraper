@@ -4,94 +4,30 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Link2, Loader2 } from "lucide-react";
+import { Plus, Loader2 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
 interface AddMarketDialogProps {
   testId?: string;
 }
 
-type DetectedSource = {
-  source: "kalshi" | "polymarket";
-  identifier: string;
-} | null;
-
 export function AddMarketDialog({ testId = "button-add-market" }: AddMarketDialogProps) {
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState("");
-  const [customName, setCustomName] = useState("");
+  const [label, setLabel] = useState("");
+  const [category, setCategory] = useState("");
+  const [displayMode, setDisplayMode] = useState("both");
   const [alertThreshold, setAlertThreshold] = useState("");
-  const [showYesOnly, setShowYesOnly] = useState(false);
-  const [detected, setDetected] = useState<DetectedSource>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
-
-  const detectSource = (input: string): DetectedSource => {
-    if (!input.trim()) return null;
-    
-    const polymarketPatterns = [
-      /polymarket\.com\/event\/([^/?#]+)/i,
-      /polymarket\.com\/markets\/([^/?#]+)/i,
-      /polymarket\.com\/market\/([^/?#]+)/i,
-    ];
-    
-    for (const pattern of polymarketPatterns) {
-      const match = input.match(pattern);
-      if (match) {
-        return { source: "polymarket", identifier: match[1] };
-      }
-    }
-    
-    if (input.toLowerCase().includes("polymarket")) {
-      const slug = input.replace(/^https?:\/\/(www\.)?polymarket\.com\/?/i, "").split("/").pop() || input;
-      if (slug) {
-        return { source: "polymarket", identifier: slug };
-      }
-    }
-    
-    // For full Kalshi URLs like: kalshi.com/markets/kxgramsoty/grammy-for-song-of-the-year/kxgramsoty-68
-    // The event ticker is the last path segment
-    const fullKalshiPattern = /kalshi\.com\/markets\/[^/]+\/[^/]+\/([A-Za-z0-9_-]+)/i;
-    const fullKalshiMatch = input.match(fullKalshiPattern);
-    if (fullKalshiMatch) {
-      return { source: "kalshi", identifier: fullKalshiMatch[1].toUpperCase() };
-    }
-    
-    // For simpler Kalshi URLs
-    const kalshiPatterns = [
-      /kalshi\.com\/markets\/([^/?#]+)(?:\/|$)/i,
-      /kalshi\.com\/events\/([^/?#]+)(?:\/|$)/i,
-      /kalshi\.com\/trade\/([^/?#]+)(?:\/|$)/i,
-    ];
-    
-    for (const pattern of kalshiPatterns) {
-      const match = input.match(pattern);
-      if (match) {
-        return { source: "kalshi", identifier: match[1].toUpperCase() };
-      }
-    }
-    
-    const cleanInput = input.trim();
-    if (/^[A-Za-z0-9_-]+$/.test(cleanInput)) {
-      return { source: "kalshi", identifier: cleanInput.toUpperCase() };
-    }
-    
-    return null;
-  };
-
-  const handleUrlChange = (value: string) => {
-    setUrl(value);
-    setDetected(detectSource(value));
-  };
 
   const addMarketMutation = useMutation({
     mutationFn: async () => {
       const payload: { url: string; customName?: string; alertThreshold?: number; showYesOnly?: boolean } = { url };
-      if (customName.trim()) {
-        payload.customName = customName.trim();
+      if (label.trim()) {
+        payload.customName = label.trim();
       }
       if (alertThreshold.trim()) {
         const threshold = parseFloat(alertThreshold);
@@ -99,7 +35,7 @@ export function AddMarketDialog({ testId = "button-add-market" }: AddMarketDialo
           payload.alertThreshold = threshold;
         }
       }
-      payload.showYesOnly = showYesOnly;
+      payload.showYesOnly = displayMode === "yes-only";
       const response = await apiRequest("POST", "/api/markets", payload);
       return response;
     },
@@ -111,10 +47,10 @@ export function AddMarketDialog({ testId = "button-add-market" }: AddMarketDialo
       });
       setOpen(false);
       setUrl("");
-      setCustomName("");
+      setLabel("");
+      setCategory("");
+      setDisplayMode("both");
       setAlertThreshold("");
-      setShowYesOnly(false);
-      setDetected(null);
     },
     onError: (error: Error) => {
       toast({
@@ -142,57 +78,62 @@ export function AddMarketDialog({ testId = "button-add-market" }: AddMarketDialo
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Add Market</DialogTitle>
+          <DialogTitle>Add New Market</DialogTitle>
           <DialogDescription>
-            Paste a Kalshi or Polymarket URL to start monitoring.
+            Enter a Kalshi or Polymarket URL to start tracking a prediction market.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="market-url">Market URL or Ticker</Label>
-            <div className="relative">
-              <Link2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                id="market-url"
-                placeholder="https://kalshi.com/... or https://polymarket.com/..."
-                value={url}
-                onChange={(e) => handleUrlChange(e.target.value)}
-                className="pl-10"
-                data-testid="input-market-url"
-              />
-            </div>
+            <Label htmlFor="market-url">Market URL</Label>
+            <Input
+              id="market-url"
+              placeholder="https://kalshi.com/markets/kxpresperson/pres-person/kxpresper"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              data-testid="input-market-url"
+            />
           </div>
           
-          {detected && (
-            <div className="p-3 bg-accent rounded-md space-y-2">
-              <div className="flex items-center gap-2">
-                <p className="text-sm text-muted-foreground">Detected:</p>
-                <Badge 
-                  variant={detected.source === "polymarket" ? "default" : "secondary"}
-                  className="text-xs"
-                  data-testid="badge-detected-source"
-                >
-                  {detected.source === "polymarket" ? "Polymarket" : "Kalshi"}
-                </Badge>
-              </div>
-              <p className="font-mono text-sm font-semibold truncate" data-testid="text-extracted-ticker">
-                {detected.identifier}
-              </p>
-            </div>
-          )}
+          <div className="space-y-2">
+            <Label htmlFor="label">Label</Label>
+            <Input
+              id="label"
+              placeholder="Friday Bitcoin Markets"
+              value={label}
+              onChange={(e) => setLabel(e.target.value)}
+              data-testid="input-label"
+            />
+          </div>
           
           <div className="space-y-2">
-            <Label htmlFor="custom-name">Market Name (optional)</Label>
-            <Input
-              id="custom-name"
-              placeholder="e.g., Bitcoin Price Watch"
-              value={customName}
-              onChange={(e) => setCustomName(e.target.value)}
-              data-testid="input-custom-name"
-            />
-            <p className="text-xs text-muted-foreground">
-              Give this market a custom name for easy identification
-            </p>
+            <Label htmlFor="category">Category</Label>
+            <Select value={category} onValueChange={setCategory}>
+              <SelectTrigger id="category" data-testid="select-category">
+                <SelectValue placeholder="Select category" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="sports">Sports</SelectItem>
+                <SelectItem value="politics">Politics</SelectItem>
+                <SelectItem value="crypto">Crypto</SelectItem>
+                <SelectItem value="finance">Finance</SelectItem>
+                <SelectItem value="entertainment">Entertainment</SelectItem>
+                <SelectItem value="other">Other</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          
+          <div className="space-y-2">
+            <Label htmlFor="display-mode">Display Mode</Label>
+            <Select value={displayMode} onValueChange={setDisplayMode}>
+              <SelectTrigger id="display-mode" data-testid="select-display-mode">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="both">Both Yes and No (side by side)</SelectItem>
+                <SelectItem value="yes-only">Yes only</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           
           <div className="space-y-2">
@@ -202,32 +143,14 @@ export function AddMarketDialog({ testId = "button-add-market" }: AddMarketDialo
               type="number"
               min="1"
               max="50"
-              placeholder="10"
+              placeholder="5"
               value={alertThreshold}
               onChange={(e) => setAlertThreshold(e.target.value)}
               data-testid="input-alert-threshold"
             />
-            <p className="text-xs text-muted-foreground">
-              Get notified when probability changes by this percentage (1-50%). Leave empty for global default.
-            </p>
           </div>
           
-          <div className="flex items-center justify-between space-x-2 py-2">
-            <div className="space-y-0.5">
-              <Label htmlFor="show-yes-only">Display Mode</Label>
-              <p className="text-xs text-muted-foreground">
-                {showYesOnly ? "Show Yes price only" : "Show both Yes and No prices"}
-              </p>
-            </div>
-            <Switch
-              id="show-yes-only"
-              checked={showYesOnly}
-              onCheckedChange={setShowYesOnly}
-              data-testid="switch-show-yes-only"
-            />
-          </div>
-          
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end gap-2 pt-2">
             <Button
               type="button"
               variant="outline"
@@ -247,7 +170,10 @@ export function AddMarketDialog({ testId = "button-add-market" }: AddMarketDialo
                   Adding...
                 </>
               ) : (
-                "Add Market"
+                <>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Market
+                </>
               )}
             </Button>
           </div>
