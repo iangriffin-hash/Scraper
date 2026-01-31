@@ -60,9 +60,9 @@ export default function Dashboard() {
                 <Activity className="h-5 w-5" />
               </div>
               <div>
-                <h1 className="text-xl font-bold tracking-tight">Kalshi Monitor</h1>
+                <h1 className="text-xl font-bold tracking-tight">Market Monitor</h1>
                 <p className="text-sm text-muted-foreground hidden sm:block">
-                  Real-time prediction market alerts
+                  Track Kalshi and Polymarket odds in real-time
                 </p>
               </div>
             </div>
@@ -98,7 +98,7 @@ export default function Dashboard() {
             ) : markets.length === 0 ? (
               <EmptyMarketsState />
             ) : (
-              <div className="space-y-4">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {markets.map((market) => (
                   <MarketCard key={market.id} market={market} />
                 ))}

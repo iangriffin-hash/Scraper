@@ -1,12 +1,9 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { ChevronDown, ChevronUp, ExternalLink, Trash2, TrendingUp, TrendingDown, Minus, Clock } from "lucide-react";
+import { ExternalLink, Trash2, RefreshCw, Clock } from "lucide-react";
 import type { MarketWithContracts, Contract } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -16,66 +13,68 @@ interface MarketCardProps {
   market: MarketWithContracts;
 }
 
-function PriceDisplay({ contract, showYesOnly }: { contract: Contract; showYesOnly: boolean }) {
-  const yesPercent = Math.round(contract.yesPrice * 100);
-  const noPercent = Math.round(contract.noPrice * 100);
-  const previousProbability = contract.previousYesPrice ? Math.round(contract.previousYesPrice * 100) : null;
-  const change = previousProbability !== null ? yesPercent - previousProbability : 0;
-  
-  const priceColor = yesPercent >= 70 ? "text-emerald-600 dark:text-emerald-400" 
-    : yesPercent >= 40 ? "text-amber-600 dark:text-amber-400" 
-    : "text-slate-600 dark:text-slate-400";
+function ContractRow({ contract }: { contract: Contract }) {
+  const yesPercent = (contract.yesPrice * 100).toFixed(1);
+  const decimalOdds = contract.yesPrice > 0 ? (1 / contract.yesPrice).toFixed(2) : "—";
+  const previousProbability = contract.previousYesPrice ? contract.previousYesPrice * 100 : null;
+  const currentProbability = contract.yesPrice * 100;
+  const change = previousProbability !== null ? currentProbability - previousProbability : null;
+  const changeFromStart = previousProbability !== null && previousProbability > 0 
+    ? ((currentProbability - previousProbability) / previousProbability * 100).toFixed(1)
+    : null;
 
-  return (
-    <div className="flex items-center gap-1.5">
-      <span 
-        className={`font-mono text-xs font-semibold ${priceColor}`}
-        data-testid={`badge-yes-${contract.ticker}`}
-      >
-        {yesPercent}¢
-      </span>
-      {!showYesOnly && (
-        <span 
-          className="font-mono text-xs text-muted-foreground"
-          data-testid={`badge-no-${contract.ticker}`}
-        >
-          / {noPercent}¢
-        </span>
-      )}
-      {change !== 0 && (
-        <span className={`flex items-center text-xs font-medium ${change > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`} data-testid={`text-change-${contract.ticker}`}>
-          {change > 0 ? <TrendingUp className="h-2.5 w-2.5" /> : <TrendingDown className="h-2.5 w-2.5" />}
-          {change > 0 ? "+" : ""}{change}
-        </span>
-      )}
-    </div>
-  );
-}
-
-function ContractRow({ contract, showYesOnly }: { contract: Contract; showYesOnly: boolean }) {
-  const yesPercent = Math.round(contract.yesPrice * 100);
-  const bgColor = yesPercent >= 70 ? "bg-emerald-500/10 border-emerald-500/30" 
-    : yesPercent >= 40 ? "bg-amber-500/10 border-amber-500/30" 
-    : "bg-slate-500/10 border-slate-500/30";
-  
   return (
     <div 
-      className={`flex items-center justify-between py-1.5 px-2 rounded border ${bgColor}`}
+      className="flex items-center justify-between py-2.5 px-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-700"
       data-testid={`row-contract-${contract.ticker}`}
     >
-      <span className="text-sm truncate flex-1 mr-2" data-testid={`text-contract-title-${contract.ticker}`}>
-        {contract.title}
-      </span>
-      <PriceDisplay contract={contract} showYesOnly={showYesOnly} />
+      <div className="flex-1 min-w-0 mr-3">
+        <p className="text-sm font-medium truncate" data-testid={`text-contract-title-${contract.ticker}`}>
+          {contract.title}
+        </p>
+        {contract.subtitle && (
+          <p className="text-xs text-muted-foreground truncate">{contract.subtitle}</p>
+        )}
+      </div>
+      
+      <div className="flex items-center gap-4">
+        <div className="text-center min-w-[60px]">
+          <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Market %</p>
+          <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400" data-testid={`badge-yes-${contract.ticker}`}>
+            {yesPercent}%
+          </p>
+        </div>
+        
+        <div className="text-center min-w-[60px]">
+          <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Decimal Odds</p>
+          <p className="text-lg font-bold text-sky-600 dark:text-sky-400">
+            {decimalOdds}
+          </p>
+        </div>
+        
+        <div className="text-center min-w-[50px]">
+          {change !== null && changeFromStart !== null ? (
+            <>
+              <p className={`text-sm font-semibold ${change >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`} data-testid={`text-change-${contract.ticker}`}>
+                {change >= 0 ? "+" : ""}{changeFromStart}%
+              </p>
+              <Badge className="bg-rose-500 hover:bg-rose-500 text-white text-[10px] px-1.5 py-0">
+                Alert
+              </Badge>
+            </>
+          ) : (
+            <span className="text-xs text-muted-foreground">—</span>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
 
 export function MarketCard({ market }: MarketCardProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [showYesOnly, setShowYesOnly] = useState(true);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const deleteMarketMutation = useMutation({
     mutationFn: async () => {
@@ -97,93 +96,102 @@ export function MarketCard({ market }: MarketCardProps) {
     },
   });
 
-  const statusColor = market.status === "active" 
-    ? "bg-chart-2/20 text-chart-2" 
-    : "bg-muted text-muted-foreground";
+  const refreshMutation = useMutation({
+    mutationFn: async () => {
+      setIsRefreshing(true);
+      await apiRequest("POST", `/api/markets/${market.id}/poll`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/markets"] });
+      toast({ title: "Market refreshed" });
+    },
+    onSettled: () => {
+      setIsRefreshing(false);
+    },
+  });
 
   const sourceColor = market.source === "polymarket" 
-    ? "bg-violet-500/20 text-violet-600 dark:text-violet-400 border-violet-500/30" 
-    : "bg-sky-500/20 text-sky-600 dark:text-sky-400 border-sky-500/30";
+    ? "bg-violet-500 hover:bg-violet-500 text-white" 
+    : "bg-emerald-500 hover:bg-emerald-500 text-white";
 
   const sourceUrl = market.sourceUrl || (market as any).kalshiUrl;
 
   return (
-    <Card data-testid={`card-market-${market.eventTicker}`}>
-      <Collapsible open={isOpen} onOpenChange={setIsOpen}>
-        <CardHeader className="py-2 px-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <Badge className={`text-xs py-0 ${sourceColor}`} data-testid={`badge-source-${market.eventTicker}`}>
-                  {market.source === "polymarket" ? "PM" : "K"}
+    <Card className="overflow-hidden" data-testid={`card-market-${market.eventTicker}`}>
+      <CardHeader className="py-3 px-4 border-b border-border">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 mb-2 flex-wrap">
+              <Badge className={`text-xs ${sourceColor}`} data-testid={`badge-source-${market.eventTicker}`}>
+                {market.source === "polymarket" ? "Polymarket" : "Kalshi"}
+              </Badge>
+              {market.category && (
+                <Badge variant="outline" className="text-xs border-violet-300 text-violet-600 dark:text-violet-400">
+                  {market.category}
                 </Badge>
-                <span className="font-medium text-sm truncate" data-testid={`text-market-title-${market.eventTicker}`}>
-                  {market.customName || market.title}
-                </span>
-                {market.alertThreshold && (
-                  <Badge variant="outline" className="text-xs py-0">
-                    {market.alertThreshold}%
-                  </Badge>
-                )}
-                <span className="text-xs text-muted-foreground">
-                  ({market.contracts.length})
-                </span>
-              </div>
-            </div>
-            <div className="flex items-center gap-0.5">
-              <Button
-                size="icon"
-                variant="ghost"
-                className="h-7 w-7"
-                onClick={() => window.open(sourceUrl, "_blank")}
-                data-testid={`button-open-source-${market.eventTicker}`}
-              >
-                <ExternalLink className="h-3.5 w-3.5" />
-              </Button>
-              <Button
-                size="icon"
-                variant="ghost"
-                className="h-7 w-7"
-                onClick={() => deleteMarketMutation.mutate()}
-                disabled={deleteMarketMutation.isPending}
-                data-testid={`button-delete-market-${market.eventTicker}`}
-              >
-                <Trash2 className="h-3.5 w-3.5 text-destructive" />
-              </Button>
-              <CollapsibleTrigger asChild>
-                <Button size="icon" variant="ghost" className="h-7 w-7" data-testid={`button-toggle-contracts-${market.eventTicker}`}>
-                  {isOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                </Button>
-              </CollapsibleTrigger>
-            </div>
-          </div>
-        </CardHeader>
-        <CollapsibleContent>
-          <CardContent className="pt-0 pb-2 px-3">
-            <div className="flex items-center justify-end mb-2 gap-2">
-              <Switch
-                id={`yes-only-${market.id}`}
-                checked={showYesOnly}
-                onCheckedChange={setShowYesOnly}
-                className="h-4 w-7"
-                data-testid={`switch-yes-only-${market.eventTicker}`}
-              />
-              <Label htmlFor={`yes-only-${market.id}`} className="text-xs text-muted-foreground cursor-pointer">
-                Yes only
-              </Label>
-            </div>
-            <div className="space-y-1">
-              {market.contracts.length > 0 ? (
-                market.contracts.map((contract) => (
-                  <ContractRow key={contract.id} contract={contract} showYesOnly={showYesOnly} />
-                ))
-              ) : (
-                <p className="text-center py-2 text-sm text-muted-foreground">No contracts yet</p>
+              )}
+              {market.alertThreshold && (
+                <Badge variant="outline" className="text-xs">
+                  {market.alertThreshold}% alert
+                </Badge>
               )}
             </div>
-          </CardContent>
-        </CollapsibleContent>
-      </Collapsible>
+            <h3 className="font-semibold text-base" data-testid={`text-market-title-${market.eventTicker}`}>
+              {market.customName || market.title}
+            </h3>
+            {market.lastPolledAt && (
+              <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                <Clock className="h-3 w-3" />
+                Updated {formatDistanceToNow(new Date(market.lastPolledAt), { addSuffix: true })}
+              </p>
+            )}
+          </div>
+          <div className="flex items-center gap-1">
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-8 w-8"
+              onClick={() => refreshMutation.mutate()}
+              disabled={isRefreshing}
+              data-testid={`button-refresh-${market.eventTicker}`}
+            >
+              <RefreshCw className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-8 w-8"
+              onClick={() => window.open(sourceUrl, "_blank")}
+              data-testid={`button-open-source-${market.eventTicker}`}
+            >
+              <ExternalLink className="h-4 w-4" />
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-8 w-8"
+              onClick={() => deleteMarketMutation.mutate()}
+              disabled={deleteMarketMutation.isPending}
+              data-testid={`button-delete-market-${market.eventTicker}`}
+            >
+              <Trash2 className="h-4 w-4 text-destructive" />
+            </Button>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="p-3">
+        <div className="space-y-2">
+          {market.contracts.length > 0 ? (
+            market.contracts.map((contract) => (
+              <ContractRow key={contract.id} contract={contract} />
+            ))
+          ) : (
+            <p className="text-center py-4 text-sm text-muted-foreground">
+              No contracts yet. Data will appear after next poll.
+            </p>
+          )}
+        </div>
+      </CardContent>
     </Card>
   );
 }
