@@ -1,16 +1,55 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { fetchEventData, validateEventTicker } from "./kalshi";
+import { fetchEventData, validateEventTicker, extractKalshiTicker } from "./kalshi";
+import { fetchPolymarketMarket, fetchPolymarketEvent, validatePolymarketSlug, extractPolymarketSlug } from "./polymarket";
 import { sendSlackWebhook, formatTestMessage } from "./slack";
 import { startPolling, restartPolling, pollSingleMarket } from "./poller";
 import { z } from "zod";
 import { fromError } from "zod-validation-error";
+import type { MarketSource } from "@shared/schema";
 
 const addMarketSchema = z.object({
-  eventTicker: z.string().min(1, "Event ticker is required").transform((v) => v.toUpperCase()),
-  kalshiUrl: z.string().url().optional(),
+  url: z.string().min(1, "URL or ticker is required"),
 });
+
+function detectSource(input: string): { source: MarketSource; identifier: string; url: string } | null {
+  const lowerInput = input.toLowerCase();
+  
+  if (lowerInput.includes("polymarket.com")) {
+    const polymarketSlug = extractPolymarketSlug(input);
+    if (polymarketSlug) {
+      return {
+        source: "polymarket",
+        identifier: polymarketSlug,
+        url: input,
+      };
+    }
+    return null;
+  }
+  
+  if (lowerInput.includes("kalshi.com")) {
+    const kalshiTicker = extractKalshiTicker(input);
+    if (kalshiTicker) {
+      return {
+        source: "kalshi",
+        identifier: kalshiTicker.toUpperCase(),
+        url: input,
+      };
+    }
+    return null;
+  }
+  
+  if (/^[A-Za-z0-9_-]+$/.test(input.trim())) {
+    return {
+      source: "kalshi",
+      identifier: input.trim().toUpperCase(),
+      url: `https://kalshi.com/markets/${input.trim()}`,
+    };
+  }
+  
+  return null;
+}
 
 const updateSettingsSchema = z.object({
   slackWebhookUrl: z.string().url().nullable().optional(),
@@ -61,48 +100,99 @@ export async function registerRoutes(
         return res.status(400).json({ message: fromError(parseResult.error).toString() });
       }
       
-      const { eventTicker, kalshiUrl } = parseResult.data;
-
-      const existing = await storage.getMarketByTicker(eventTicker);
-      if (existing) {
-        return res.status(400).json({ message: "This market is already being monitored" });
+      const { url } = parseResult.data;
+      const detected = detectSource(url);
+      
+      if (!detected) {
+        return res.status(400).json({ message: "Could not detect market source from URL" });
       }
 
-      const isValid = await validateEventTicker(eventTicker);
-      if (!isValid) {
-        return res.status(400).json({ message: "Invalid event ticker. Could not find this event on Kalshi." });
-      }
+      const { source, identifier, url: sourceUrl } = detected;
 
-      const eventData = await fetchEventData(eventTicker);
-      if (!eventData) {
-        return res.status(400).json({ message: "Could not fetch event data from Kalshi" });
-      }
+      if (source === "polymarket") {
+        let eventData = await fetchPolymarketMarket(identifier);
+        if (!eventData) {
+          eventData = await fetchPolymarketEvent(identifier);
+        }
+        
+        if (!eventData) {
+          return res.status(400).json({ message: "Could not find this market on Polymarket. Please check the URL." });
+        }
 
-      const market = await storage.createMarket({
-        eventTicker: eventData.eventTicker,
-        title: eventData.title,
-        category: eventData.category,
-        status: "active",
-        kalshiUrl: kalshiUrl || `https://kalshi.com/markets/${eventTicker}`,
-      });
+        const existing = await storage.getMarketByTicker(`PM-${eventData.slug}`);
+        if (existing) {
+          return res.status(400).json({ message: "This market is already being monitored" });
+        }
 
-      for (const contractData of eventData.contracts) {
-        await storage.createContract({
-          marketId: market.id,
-          ticker: contractData.ticker,
-          title: contractData.title,
-          subtitle: contractData.subtitle,
-          yesPrice: contractData.yesPrice,
-          noPrice: contractData.noPrice,
-          previousYesPrice: null,
-          volume: contractData.volume,
-          openInterest: contractData.openInterest,
-          status: contractData.status,
+        const market = await storage.createMarket({
+          eventTicker: `PM-${eventData.slug}`,
+          title: eventData.title,
+          category: eventData.category,
+          status: "active",
+          source: "polymarket",
+          sourceUrl,
         });
-      }
 
-      const contracts = await storage.getContracts(market.id);
-      res.status(201).json({ ...market, contracts });
+        for (const contractData of eventData.contracts) {
+          await storage.createContract({
+            marketId: market.id,
+            ticker: contractData.ticker,
+            title: contractData.title,
+            subtitle: contractData.subtitle,
+            yesPrice: contractData.yesPrice,
+            noPrice: contractData.noPrice,
+            previousYesPrice: null,
+            volume: Math.round(contractData.volume),
+            openInterest: contractData.openInterest,
+            status: contractData.status,
+          });
+        }
+
+        const contracts = await storage.getContracts(market.id);
+        res.status(201).json({ ...market, contracts });
+      } else {
+        const existing = await storage.getMarketByTicker(identifier);
+        if (existing) {
+          return res.status(400).json({ message: "This market is already being monitored" });
+        }
+
+        const isValid = await validateEventTicker(identifier);
+        if (!isValid) {
+          return res.status(400).json({ message: "Invalid event ticker. Could not find this event on Kalshi." });
+        }
+
+        const eventData = await fetchEventData(identifier);
+        if (!eventData) {
+          return res.status(400).json({ message: "Could not fetch event data from Kalshi" });
+        }
+
+        const market = await storage.createMarket({
+          eventTicker: eventData.eventTicker,
+          title: eventData.title,
+          category: eventData.category,
+          status: "active",
+          source: "kalshi",
+          sourceUrl,
+        });
+
+        for (const contractData of eventData.contracts) {
+          await storage.createContract({
+            marketId: market.id,
+            ticker: contractData.ticker,
+            title: contractData.title,
+            subtitle: contractData.subtitle,
+            yesPrice: contractData.yesPrice,
+            noPrice: contractData.noPrice,
+            previousYesPrice: null,
+            volume: contractData.volume,
+            openInterest: contractData.openInterest,
+            status: contractData.status,
+          });
+        }
+
+        const contracts = await storage.getContracts(market.id);
+        res.status(201).json({ ...market, contracts });
+      }
     } catch (error) {
       console.error("Error creating market:", error);
       res.status(500).json({ message: "Failed to add market" });

@@ -148,3 +148,24 @@ export async function validateEventTicker(eventTicker: string): Promise<boolean>
     return false;
   }
 }
+
+export function extractKalshiTicker(url: string): string | null {
+  const patterns = [
+    /kalshi\.com\/markets\/([A-Za-z0-9_-]+)/i,
+    /kalshi\.com\/events\/([A-Za-z0-9_-]+)/i,
+    /kalshi\.com\/trade\/([A-Za-z0-9_-]+)/i,
+  ];
+  
+  for (const pattern of patterns) {
+    const match = url.match(pattern);
+    if (match) {
+      return match[1];
+    }
+  }
+  
+  if (!url.includes("/") && !url.includes(" ") && /^[A-Za-z0-9_-]+$/.test(url)) {
+    return url;
+  }
+  
+  return null;
+}

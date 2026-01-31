@@ -9,7 +9,8 @@ export const markets = pgTable("markets", {
   title: text("title").notNull(),
   category: text("category"),
   status: text("status").notNull().default("active"),
-  kalshiUrl: text("kalshi_url").notNull(),
+  source: text("source").notNull().default("kalshi"),
+  sourceUrl: text("source_url").notNull(),
   lastPolledAt: timestamp("last_polled_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
@@ -62,6 +63,8 @@ export const insertMarketSchema = createInsertSchema(markets).omit({
   lastPolledAt: true,
   createdAt: true,
 });
+
+export type MarketSource = "kalshi" | "polymarket";
 
 export const insertContractSchema = createInsertSchema(contracts).omit({
   id: true,
