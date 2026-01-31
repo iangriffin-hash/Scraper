@@ -189,7 +189,7 @@ function parseMarketOutcomes(market: PolymarketMarket): PolymarketContractData[]
       
       contracts.push({
         id: market.id,
-        ticker: `PM-${market.slug?.substring(0, 20) || market.id}`,
+        ticker: `PM-${market.id}`,
         title: market.groupItemTitle || market.question,
         subtitle: market.description?.substring(0, 100),
         yesPrice,
@@ -204,7 +204,7 @@ function parseMarketOutcomes(market: PolymarketMarket): PolymarketContractData[]
         
         contracts.push({
           id: tokenIds[i] || `${market.id}-${i}`,
-          ticker: `PM-${market.slug?.substring(0, 15) || market.id}-${i}`,
+          ticker: `PM-${market.id}-${i}`,
           title: outcomes[i],
           subtitle: market.question,
           yesPrice: price,
