@@ -56,7 +56,7 @@ function ContractRow({ contract, showYesOnly }: { contract: Contract; showYesOnl
             {yesPercent}%
           </p>
           <p className="text-sm text-emerald-600 dark:text-emerald-400">
-            {contract.yesPrice.toFixed(2)}
+            {contract.yesPrice.toFixed(3)}
           </p>
         </div>
         
@@ -68,7 +68,7 @@ function ContractRow({ contract, showYesOnly }: { contract: Contract; showYesOnl
               {noPercent}%
             </p>
             <p className="text-sm text-rose-600 dark:text-rose-400">
-              {contract.noPrice.toFixed(2)}
+              {contract.noPrice.toFixed(3)}
             </p>
           </div>
         )}
