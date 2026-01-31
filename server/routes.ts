@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { fetchEventData, validateEventTicker, extractKalshiTicker } from "./kalshi";
-import { fetchPolymarketMarket, fetchPolymarketEvent, validatePolymarketSlug, extractPolymarketSlug } from "./polymarket";
+import { fetchPolymarketMarket, fetchPolymarketEvent, validatePolymarketSlug, extractPolymarketSlug, extractPolymarketInfo } from "./polymarket";
 import { sendSlackWebhook, formatTestMessage } from "./slack";
 import { startPolling, restartPolling, pollSingleMarket } from "./poller";
 import { z } from "zod";
@@ -16,16 +16,17 @@ const addMarketSchema = z.object({
   showYesOnly: z.boolean().optional(),
 });
 
-function detectSource(input: string): { source: MarketSource; identifier: string; url: string } | null {
+function detectSource(input: string): { source: MarketSource; identifier: string; url: string; polymarketType?: "event" | "market" } | null {
   const lowerInput = input.toLowerCase();
   
   if (lowerInput.includes("polymarket.com")) {
-    const polymarketSlug = extractPolymarketSlug(input);
-    if (polymarketSlug) {
+    const polymarketInfo = extractPolymarketInfo(input);
+    if (polymarketInfo) {
       return {
         source: "polymarket",
-        identifier: polymarketSlug,
+        identifier: polymarketInfo.slug,
         url: input,
+        polymarketType: polymarketInfo.type,
       };
     }
     return null;
@@ -110,12 +111,21 @@ export async function registerRoutes(
         return res.status(400).json({ message: "Could not detect market source from URL" });
       }
 
-      const { source, identifier, url: sourceUrl } = detected;
+      const { source, identifier, url: sourceUrl, polymarketType } = detected;
 
       if (source === "polymarket") {
-        let eventData = await fetchPolymarketMarket(identifier);
-        if (!eventData) {
+        let eventData = null;
+        
+        if (polymarketType === "event") {
           eventData = await fetchPolymarketEvent(identifier);
+          if (!eventData) {
+            eventData = await fetchPolymarketMarket(identifier);
+          }
+        } else {
+          eventData = await fetchPolymarketMarket(identifier);
+          if (!eventData) {
+            eventData = await fetchPolymarketEvent(identifier);
+          }
         }
         
         if (!eventData) {

@@ -132,13 +132,8 @@ export async function fetchPolymarketEvent(slugOrId: string): Promise<Polymarket
 
 export async function fetchPolymarketMarket(slugOrConditionId: string): Promise<PolymarketEventData | null> {
   try {
-    let response = await fetchWithRetry(`${POLYMARKET_API_BASE}/markets?slug=${slugOrConditionId}`);
-    let markets: PolymarketMarket[] = await response.json();
-    
-    if (!markets || markets.length === 0) {
-      response = await fetchWithRetry(`${POLYMARKET_API_BASE}/markets?condition_id=${slugOrConditionId}`);
-      markets = await response.json();
-    }
+    const response = await fetchWithRetry(`${POLYMARKET_API_BASE}/markets?slug=${slugOrConditionId}`);
+    const markets: PolymarketMarket[] = await response.json();
     
     if (!markets || markets.length === 0) {
       return null;
@@ -270,23 +265,38 @@ export async function validatePolymarketSlug(slug: string): Promise<boolean> {
   }
 }
 
+export interface ExtractedPolymarketInfo {
+  slug: string;
+  type: "event" | "market";
+}
+
 export function extractPolymarketSlug(url: string): string | null {
-  const patterns = [
-    /polymarket\.com\/event\/([^/?#]+)/i,
+  const info = extractPolymarketInfo(url);
+  return info?.slug || null;
+}
+
+export function extractPolymarketInfo(url: string): ExtractedPolymarketInfo | null {
+  const eventPattern = /polymarket\.com\/event\/([^/?#]+)/i;
+  const eventMatch = url.match(eventPattern);
+  if (eventMatch) {
+    return { slug: eventMatch[1], type: "event" };
+  }
+  
+  const marketPatterns = [
     /polymarket\.com\/markets\/([^/?#]+)/i,
     /polymarket\.com\/market\/([^/?#]+)/i,
   ];
   
-  for (const pattern of patterns) {
+  for (const pattern of marketPatterns) {
     const match = url.match(pattern);
     if (match) {
-      return match[1];
+      return { slug: match[1], type: "market" };
     }
   }
   
   const cleanedInput = url.replace(/^https?:\/\/(www\.)?polymarket\.com\/?/i, "");
   if (cleanedInput && !cleanedInput.includes("/") && !cleanedInput.includes(" ")) {
-    return cleanedInput;
+    return { slug: cleanedInput, type: "event" as const };
   }
   
   return null;
