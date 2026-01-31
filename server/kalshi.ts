@@ -114,13 +114,15 @@ export async function fetchEventData(eventTicker: string): Promise<EventData | n
       title: event.title,
       category: event.category,
       contracts: validMarkets.map((market) => {
+        // Use actual bid prices from the API - these are independent and don't add to 100%
         const yesPrice = market.yes_bid > 0 ? market.yes_bid / 100 : market.last_price / 100;
+        const noPrice = market.no_bid > 0 ? market.no_bid / 100 : (100 - market.last_price) / 100;
         return {
           ticker: market.ticker,
           title: decodeHtmlEntities(market.title) || market.title,
           subtitle: decodeHtmlEntities(market.subtitle),
           yesPrice: yesPrice,
-          noPrice: 1 - yesPrice,
+          noPrice: noPrice,
           volume: market.volume || market.volume_24h || 0,
           openInterest: market.open_interest || 0,
           status: market.status || "active",
@@ -149,13 +151,15 @@ export async function fetchMarketsByEvent(eventTicker: string): Promise<Contract
     validMarkets.sort((a, b) => a.ticker.localeCompare(b.ticker));
     
     return validMarkets.map((market) => {
+      // Use actual bid prices from the API - these are independent and don't add to 100%
       const yesPrice = market.yes_bid > 0 ? market.yes_bid / 100 : market.last_price / 100;
+      const noPrice = market.no_bid > 0 ? market.no_bid / 100 : (100 - market.last_price) / 100;
       return {
         ticker: market.ticker,
         title: decodeHtmlEntities(market.title) || market.title,
         subtitle: decodeHtmlEntities(market.subtitle),
         yesPrice: yesPrice,
-        noPrice: 1 - yesPrice,
+        noPrice: noPrice,
         volume: market.volume || market.volume_24h || 0,
         openInterest: market.open_interest || 0,
         status: market.status || "active",
