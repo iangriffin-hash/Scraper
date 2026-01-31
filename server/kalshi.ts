@@ -101,11 +101,16 @@ export async function fetchEventData(eventTicker: string): Promise<EventData | n
     const event = data.event;
     const markets = data.markets || [];
     
+    // Filter out markets with no real probability (yes_bid is 0 and no meaningful last_price)
+    const validMarkets = markets.filter((market) => {
+      return market.yes_bid > 0 || (market.last_price > 0 && market.volume > 0);
+    });
+    
     return {
       eventTicker: event.event_ticker,
       title: event.title,
       category: event.category,
-      contracts: markets.map((market) => {
+      contracts: validMarkets.map((market) => {
         const yesPrice = market.yes_bid > 0 ? market.yes_bid / 100 : market.last_price / 100;
         return {
           ticker: market.ticker,
@@ -132,7 +137,12 @@ export async function fetchMarketsByEvent(eventTicker: string): Promise<Contract
     );
     const data: KalshiMarketsResponse = await response.json();
     
-    return (data.markets || []).map((market) => {
+    // Filter out markets with no real probability
+    const validMarkets = (data.markets || []).filter((market) => {
+      return market.yes_bid > 0 || (market.last_price > 0 && market.volume > 0);
+    });
+    
+    return validMarkets.map((market) => {
       const yesPrice = market.yes_bid > 0 ? market.yes_bid / 100 : market.last_price / 100;
       return {
         ticker: market.ticker,
