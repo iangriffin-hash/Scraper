@@ -158,6 +158,9 @@ function transformEvent(event: PolymarketEvent): PolymarketEventData {
     }
   }
   
+  // Sort by yes price descending to match Polymarket's display (highest probability first)
+  contracts.sort((a, b) => b.yesPrice - a.yesPrice);
+  
   return {
     eventId: event.id,
     slug: event.slug,
@@ -168,12 +171,16 @@ function transformEvent(event: PolymarketEvent): PolymarketEventData {
 }
 
 function transformMarketToEvent(market: PolymarketMarket): PolymarketEventData {
+  const contracts = parseMarketOutcomes(market);
+  // Sort by yes price descending to match Polymarket's display (highest probability first)
+  contracts.sort((a, b) => b.yesPrice - a.yesPrice);
+  
   return {
     eventId: market.id,
     slug: market.slug,
     title: market.question,
     category: "Polymarket",
-    contracts: parseMarketOutcomes(market),
+    contracts,
   };
 }
 
