@@ -19,27 +19,21 @@ function ContractRow({ contract, showYesOnly }: { contract: Contract; showYesOnl
   const noOdds = contract.noPrice > 0 ? (1 / contract.noPrice).toFixed(2) : "—";
 
   return (
-    <div 
-      className="grid items-center gap-3 py-2 px-3 border-b border-border/50 last:border-b-0"
-      style={{ gridTemplateColumns: showYesOnly ? "1fr auto" : "1fr auto auto" }}
-      data-testid={`row-contract-${contract.ticker}`}
-    >
-      <span className="text-sm truncate" data-testid={`text-contract-title-${contract.ticker}`}>
+    <tr className="border-b border-border/40 last:border-b-0 hover:bg-muted/20" data-testid={`row-contract-${contract.ticker}`}>
+      <td className="py-1.5 px-2 text-sm" data-testid={`text-contract-title-${contract.ticker}`}>
         {contract.title}
-      </span>
-      
-      <div className="flex items-center gap-1.5 font-mono text-sm" data-testid={`badge-yes-${contract.ticker}`}>
-        <span className="text-emerald-600 dark:text-emerald-400 font-semibold w-10 text-right">{yesPercent}%</span>
-        <span className="text-muted-foreground text-xs">({yesOdds})</span>
-      </div>
-      
+      </td>
+      <td className="py-1.5 px-2 text-right font-mono" data-testid={`badge-yes-${contract.ticker}`}>
+        <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{yesPercent}%</span>
+        <span className="text-muted-foreground text-xs ml-1">({yesOdds})</span>
+      </td>
       {!showYesOnly && (
-        <div className="flex items-center gap-1.5 font-mono text-sm" data-testid={`badge-no-${contract.ticker}`}>
-          <span className="text-rose-600 dark:text-rose-400 font-semibold w-10 text-right">{noPercent}%</span>
-          <span className="text-muted-foreground text-xs">({noOdds})</span>
-        </div>
+        <td className="py-1.5 px-2 text-right font-mono" data-testid={`badge-no-${contract.ticker}`}>
+          <span className="text-rose-600 dark:text-rose-400 font-semibold">{noPercent}%</span>
+          <span className="text-muted-foreground text-xs ml-1">({noOdds})</span>
+        </td>
       )}
-    </div>
+    </tr>
   );
 }
 
@@ -87,7 +81,7 @@ export function MarketCard({ market }: MarketCardProps) {
 
   return (
     <Card className="overflow-hidden" data-testid={`card-market-${market.eventTicker}`}>
-      <CardHeader className="py-2.5 px-3 bg-muted/30 border-b">
+      <CardHeader className="py-2 px-3 bg-muted/40 border-b">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <Badge 
@@ -95,60 +89,61 @@ export function MarketCard({ market }: MarketCardProps) {
               className={`text-[10px] px-1.5 py-0 shrink-0 ${isPolymarket ? "border-violet-400 text-violet-600 dark:text-violet-400" : "border-emerald-400 text-emerald-600 dark:text-emerald-400"}`}
               data-testid={`badge-source-${market.eventTicker}`}
             >
-              {isPolymarket ? "Polymarket" : "Kalshi"}
+              {isPolymarket ? "PM" : "K"}
             </Badge>
-            <h3 className="font-medium text-sm truncate" data-testid={`text-market-title-${market.eventTicker}`}>
+            <span className="font-medium text-sm truncate" data-testid={`text-market-title-${market.eventTicker}`}>
               {market.customName || market.title}
-            </h3>
+            </span>
           </div>
           <div className="flex items-center">
             <Button
               size="icon"
               variant="ghost"
-              className="h-7 w-7"
+              className="h-6 w-6"
               onClick={() => refreshMutation.mutate()}
               disabled={isRefreshing}
               data-testid={`button-refresh-${market.eventTicker}`}
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
+              <RefreshCw className={`h-3 w-3 ${isRefreshing ? "animate-spin" : ""}`} />
             </Button>
             <Button
               size="icon"
               variant="ghost"
-              className="h-7 w-7"
+              className="h-6 w-6"
               onClick={() => window.open(sourceUrl, "_blank")}
               data-testid={`button-open-source-${market.eventTicker}`}
             >
-              <ExternalLink className="h-3.5 w-3.5" />
+              <ExternalLink className="h-3 w-3" />
             </Button>
             <Button
               size="icon"
               variant="ghost"
-              className="h-7 w-7"
+              className="h-6 w-6"
               onClick={() => deleteMarketMutation.mutate()}
               disabled={deleteMarketMutation.isPending}
               data-testid={`button-delete-market-${market.eventTicker}`}
             >
-              <Trash2 className="h-3.5 w-3.5 text-destructive" />
+              <Trash2 className="h-3 w-3 text-destructive" />
             </Button>
           </div>
         </div>
       </CardHeader>
       <CardContent className="p-0">
-        {/* Column headers */}
-        <div 
-          className="grid items-center gap-3 py-1.5 px-3 bg-muted/20 text-xs text-muted-foreground font-medium border-b"
-          style={{ gridTemplateColumns: market.showYesOnly ? "1fr auto" : "1fr auto auto" }}
-        >
-          <span>Selection</span>
-          <span className="text-right">Yes</span>
-          {!market.showYesOnly && <span className="text-right">No</span>}
-        </div>
-        
         {market.contracts.length > 0 ? (
-          market.contracts.map((contract) => (
-            <ContractRow key={contract.id} contract={contract} showYesOnly={market.showYesOnly ?? false} />
-          ))
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-muted/20 text-xs text-muted-foreground">
+                <th className="py-1.5 px-2 text-left font-medium">Selection</th>
+                <th className="py-1.5 px-2 text-right font-medium w-24">Yes</th>
+                {!market.showYesOnly && <th className="py-1.5 px-2 text-right font-medium w-24">No</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {market.contracts.map((contract) => (
+                <ContractRow key={contract.id} contract={contract} showYesOnly={market.showYesOnly ?? false} />
+              ))}
+            </tbody>
+          </table>
         ) : (
           <p className="text-center py-4 text-xs text-muted-foreground">
             No contracts yet
