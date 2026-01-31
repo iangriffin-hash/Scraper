@@ -53,7 +53,7 @@ async function pollAllMarkets(): Promise<void> {
   try {
     const markets = await storage.getMarkets();
     const settings = await storage.getSettings();
-    const threshold = settings?.alertThreshold || 10;
+    const threshold = settings?.alertThreshold || 5;
     const webhookUrl = settings?.slackWebhookUrl;
 
     for (const market of markets) {
@@ -289,7 +289,7 @@ export async function pollSingleMarket(marketId: string): Promise<void> {
   if (!market) return;
 
   const settings = await storage.getSettings();
-  const globalThreshold = settings?.alertThreshold || 10;
+  const globalThreshold = settings?.alertThreshold || 5;
   const marketThreshold = market.alertThreshold ?? globalThreshold;
   const webhookUrl = settings?.slackWebhookUrl;
 

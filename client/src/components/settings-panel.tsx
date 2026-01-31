@@ -16,7 +16,7 @@ export function SettingsPanel() {
   const queryClient = useQueryClient();
   
   const [slackWebhookUrl, setSlackWebhookUrl] = useState("");
-  const [alertThreshold, setAlertThreshold] = useState(10);
+  const [alertThreshold, setAlertThreshold] = useState(5);
   const [pollingInterval, setPollingInterval] = useState(60);
   const [isPollingEnabled, setIsPollingEnabled] = useState(true);
 
